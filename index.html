@@ -224,7 +224,7 @@ textarea::placeholder{color:var(--text2)}
       </div>
       <div class="free-badge">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><path d="M5 13l4 4L19 7"/></svg>
-        Free · No key needed
+        Free &middot; No key needed
       </div>
       <div class="sidebar-stats">
         <div class="stat"><span class="stat-n" id="statProblems">0</span><span class="stat-l">Problems</span></div>
@@ -247,13 +247,13 @@ textarea::placeholder{color:var(--text2)}
           <img id="imagePreview" src="" alt="attached" />
           <button class="image-preview-remove" onclick="removeImage()" title="Remove image">&times;</button>
         </div>
-        <textarea id="problemInput" placeholder="e.g. Solve 2x² + 5x - 3 = 0&#10;e.g. Find the derivative of f(x) = x³ + 2x&#10;e.g. Area of a circle with radius 7?&#10;&#10;Or attach a photo of a shape/problem below ↓" rows="4"></textarea>
+        <textarea id="problemInput" placeholder="e.g. Solve 2x&#178; + 5x - 3 = 0&#10;e.g. Find the derivative of f(x) = x&#179; + 2x&#10;e.g. Area of a circle with radius 7?&#10;&#10;Or attach a photo of a shape/problem below &#8595;" rows="4"></textarea>
         <div class="my-answer-row">
           <label class="my-answer-toggle">
             <input type="checkbox" id="myAnswerToggle" onchange="toggleMyAnswer()" />
-            I already know the answer — let AI verify it
+            I already know the answer &mdash; let AI verify it
           </label>
-          <input type="text" class="my-answer-field" id="myAnswerInput" placeholder="Type your answer here…" />
+          <input type="text" class="my-answer-field" id="myAnswerInput" placeholder="Type your answer here&hellip;" />
         </div>
         <div class="input-actions">
           <div class="input-actions-left">
@@ -304,9 +304,9 @@ textarea::placeholder{color:var(--text2)}
         <h2>Ready to solve anything</h2>
         <p>Type a math problem above to get started.<br/>I'll show every step and explain why.</p>
         <div class="example-chips">
-          <button class="chip" onclick="fillExample(this)">2x² + 5x - 3 = 0</button>
-          <button class="chip" onclick="fillExample(this)">∫ x² dx</button>
-          <button class="chip" onclick="fillExample(this)">Find sin(45°)</button>
+          <button class="chip" onclick="fillExample(this)">2x&#178; + 5x - 3 = 0</button>
+          <button class="chip" onclick="fillExample(this)">&#x222B; x&#178; dx</button>
+          <button class="chip" onclick="fillExample(this)">Find sin(45&deg;)</button>
           <button class="chip" onclick="fillExample(this)">Area of triangle: base 8, height 5</button>
           <button class="chip" onclick="fillExample(this)">Mean of 4, 7, 13, 16</button>
         </div>
@@ -379,6 +379,7 @@ async function callAI(messages, forceModel) {
   } catch (e) {
     throw new Error('Network error — check your connection and try again');
   }
+
   if (res.status === 404) {
     const hasImage = messages.some(m => Array.isArray(m.content));
     if (hasImage) {
@@ -394,6 +395,7 @@ async function callAI(messages, forceModel) {
     if (model !== 'llama') return callAI(messages, 'llama');
     throw new Error('AI service unavailable (404) — try again later');
   }
+
   if (!res.ok) throw new Error(`AI error ${res.status} — try again`);
   return (await res.text()).trim();
 }
@@ -494,11 +496,29 @@ async function solveProblem() {
   try {
     let systemPrompt, promptText;
     if (myAnswer) {
-      systemPrompt = `You are an expert math tutor verifying a student's answer.\n1. If an image is provided, describe what you see first.\n2. State clearly at the top whether the student's answer is CORRECT ✓ or INCORRECT ✗.\n3. Show the full correct working step by step.\n4. If the answer was wrong, pinpoint exactly where the student went wrong.\n5. Give a brief tip to avoid the same mistake.\nFormat using markdown.`;
-      promptText = problem ? `Problem: ${problem}\n\nStudent's answer: ${myAnswer}` : `Solve the problem shown in the image.\n\nStudent's answer: ${myAnswer}`;
+      systemPrompt = `You are an expert math tutor verifying a student's answer.
+The student has attempted the problem and provided their answer.
+1. If an image is provided, describe what you see first.
+2. State clearly at the top whether the student's answer is CORRECT ✓ or INCORRECT ✗.
+3. Show the full correct working step by step, explaining WHY each step is taken.
+4. If the answer was wrong, pinpoint exactly where the student went wrong.
+5. Give a brief tip to avoid the same mistake.
+Format using markdown.`;
+      promptText = problem
+        ? `Problem: ${problem}\n\nStudent's answer: ${myAnswer}`
+        : `Solve the problem shown in the image.\n\nStudent's answer: ${myAnswer}`;
     } else {
-      systemPrompt = `You are an expert math tutor. When given a math problem (which may include an image of a shape, diagram, or hand-written problem):\n1. If an image is provided, first describe what you see.\n2. Identify the type of problem.\n3. Show clear step-by-step working.\n4. Explain WHY each step is taken.\n5. Give the final answer clearly highlighted.\n6. Add a brief tip or insight.\nFormat using markdown. Be thorough but approachable.`;
-      promptText = problem ? `Solve this math problem: ${problem}` : 'Solve the math problem shown in the image. Identify what it is, then work through it step by step.';
+      systemPrompt = `You are an expert math tutor. When given a math problem (which may include an image of a shape, diagram, or hand-written problem):
+1. If an image is provided, first describe what you see (shape, diagram, equation, etc.)
+2. Identify the type of problem
+3. Show clear step-by-step working
+4. Explain WHY each step is taken, not just what to do
+5. Give the final answer clearly highlighted
+6. Add a brief tip or insight about this type of problem
+Format your response using markdown. Be thorough but approachable.`;
+      promptText = problem
+        ? `Solve this math problem: ${problem}`
+        : 'Solve the math problem shown in the image. Identify what it is, then work through it step by step.';
     }
 
     const userContent = buildUserContent(promptText);
@@ -508,6 +528,7 @@ async function solveProblem() {
     ]);
 
     const storedImage = attachedImageDataUrl ? await compressImage(attachedImageDataUrl) : null;
+
     let answerCorrect = null;
     if (myAnswer) {
       const upper = solution.toUpperCase();
@@ -554,6 +575,7 @@ function renderSolution(problem, solution, tags, imageData, myAnswer, fullText) 
   content.innerHTML = mdHtml(solution);
   renderMath(content);
   document.getElementById('solutionTags').innerHTML = (tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+
   const badge = document.getElementById('answerBadge');
   if (myAnswer && fullText) {
     const upper = fullText.toUpperCase();
@@ -564,9 +586,11 @@ function renderSolution(problem, solution, tags, imageData, myAnswer, fullText) 
   } else {
     badge.style.display = 'none';
   }
+
   const imgWrap = document.getElementById('solutionImageWrap');
+  const imgEl = document.getElementById('solutionImage');
   if (imageData) {
-    document.getElementById('solutionImage').src = imageData;
+    imgEl.src = imageData;
     imgWrap.style.display = 'block';
   } else {
     imgWrap.style.display = 'none';
@@ -593,12 +617,15 @@ async function askQuestion() {
   const input = document.getElementById('questionInput');
   const question = input.value.trim();
   if (!question || !currentSessionId) return;
+
   input.value = '';
   appendMsg('You', question, 'user-msg');
   showLoading('Thinking...');
   document.getElementById('askBtn').disabled = true;
+
   const db = loadDB();
   const session = db.sessions.find(s => s.id === currentSessionId);
+
   try {
     const history = [
       { role: 'user', content: `Solve this math problem: ${session.problem}` },
@@ -609,10 +636,17 @@ async function askQuestion() {
       history.push({ role: 'assistant', content: qa.answer });
     }
     history.push({ role: 'user', content: question });
+
     const answer = await callAI([
-      { role: 'system', content: 'You are an expert math tutor. Answer follow-up questions clearly, referencing specific steps from the solution when relevant. Keep explanations concise but complete.' },
+      {
+        role: 'system',
+        content: `You are an expert math tutor helping a student understand a problem.
+Answer follow-up questions clearly. Reference specific steps from the solution when relevant.
+Keep explanations concise but complete.`,
+      },
       ...history,
     ]);
+
     session.questions.push({ question, answer, askedAt: new Date().toISOString() });
     saveDB(db);
     appendMsg('AI Tutor', answer, 'ai-msg');
@@ -645,14 +679,17 @@ function loadSessions() {
     s.questions.some(q => q.question.toLowerCase().includes(search))
   );
   if (activeTagFilter) sessions = sessions.filter(s => s.tags.includes(activeTagFilter));
+
   const allTags = [...new Set(db.sessions.flatMap(s => s.tags))].sort();
   document.getElementById('tagFilters').innerHTML = allTags.map(t =>
     `<button class="tag-filter${t === activeTagFilter ? ' active' : ''}" onclick="setTag('${t}')">${t}</button>`
   ).join('');
+
   const list = document.getElementById('sessionsList');
   const empty = document.getElementById('reviewEmpty');
   if (!sessions.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
   empty.classList.add('hidden');
+
   list.innerHTML = sessions.map(s => {
     const date = new Date(s.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
     const tags = s.tags.map(t => `<span class="tag">${t}</span>`).join('');
@@ -691,23 +728,38 @@ function openDetail(id) {
   if (!s) return;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('viewDetail').classList.add('active');
+
   const date = new Date(s.createdAt).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const tags = s.tags.map(t => `<span class="tag">${t}</span>`).join('');
   const qsHtml = s.questions.length
     ? s.questions.map((qa, i) => {
         const t = new Date(qa.askedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
-        return `<div class="detail-qa-card"><div class="detail-q"><span class="detail-q-label">Q${i+1}</span><span class="detail-q-text">${esc(qa.question)}</span></div><div class="detail-a"><div class="detail-a-label">Answer &middot; ${t}</div><div class="msg-text">${mdHtml(qa.answer)}</div></div></div>`;
+        return `<div class="detail-qa-card">
+          <div class="detail-q"><span class="detail-q-label">Q${i+1}</span><span class="detail-q-text">${esc(qa.question)}</span></div>
+          <div class="detail-a"><div class="detail-a-label">Answer &middot; ${t}</div><div class="msg-text">${mdHtml(qa.answer)}</div></div>
+        </div>`;
       }).join('')
     : `<p style="color:var(--text2);font-size:14px">No follow-up questions yet.</p>`;
-  const imgHtml = s.imageData ? `<div style="padding:14px 20px 0;background:var(--bg3);border-bottom:1px solid var(--border)"><img src="${s.imageData}" class="detail-attached-img" alt="attached photo" /></div>` : '';
-  const myAnswerHtml = s.userAnswer
-    ? `<div style="padding:10px 20px;background:var(--bg3);border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;gap:10px"><span style="color:var(--text2)">Your answer:</span><strong style="color:var(--text)">${esc(s.userAnswer)}</strong><span class="answer-badge ${s.answerCorrect === false ? 'wrong' : 'correct'}">${s.answerCorrect === false ? '✗ Incorrect' : '✓ Correct'}</span></div>`
+
+  const imgHtml = s.imageData
+    ? `<div style="padding:14px 20px 0;background:var(--bg3);border-bottom:1px solid var(--border)"><img src="${s.imageData}" class="detail-attached-img" alt="attached photo" /></div>`
     : '';
+  const myAnswerHtml = s.userAnswer
+    ? `<div style="padding:10px 20px;background:var(--bg3);border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;gap:10px">
+        <span style="color:var(--text2)">Your answer:</span>
+        <strong style="color:var(--text)">${esc(s.userAnswer)}</strong>
+        <span class="answer-badge ${s.answerCorrect === false ? 'wrong' : 'correct'}">${s.answerCorrect === false ? '✗ Incorrect' : '✓ Correct'}</span>
+      </div>`
+    : '';
+
   document.getElementById('detailContent').innerHTML = `
     <div class="detail-problem-card">
       <div class="detail-problem-header">
         <div><div class="detail-problem-title">${esc(s.problem)}</div><div class="tags" style="margin-top:6px">${tags}</div></div>
-        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--text2)">${date}</span><button class="btn-danger" onclick="deleteSession('${s.id}')">Delete</button></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:12px;color:var(--text2)">${date}</span>
+          <button class="btn-danger" onclick="deleteSession('${s.id}')">Delete</button>
+        </div>
       </div>
       ${imgHtml}${myAnswerHtml}
       <div class="detail-solution">${mdHtml(s.solution)}</div>
@@ -758,7 +810,7 @@ function showLoading(t) {
 function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
 
 function extractTags(problem) {
-  const t = (problem || '').toLowerCase();
+  const t = problem.toLowerCase();
   const map = [
     ['algebra',['equation','solve for','variable','factor','expand','simplify']],
     ['calculus',['derivative','integral','differentiate','limit','dx','dy','antiderivative']],
@@ -804,7 +856,7 @@ async function saveToVault(session) {
   if (!vaultDirHandle) return;
   try {
     const mathDir = await vaultDirHandle.getDirectoryHandle('Math Tutor', { create: true });
-    const safeName = session.problem.replace(/[\\\/:*?"<>|#^\[\]]/g, '').trim().slice(0, 60);
+    const safeName = session.problem.replace(/[\\\/:*?"<>|#^[\]]/g, '').trim().slice(0, 60);
     const filename = `${safeName} (${session.id}).md`;
     const fileHandle = await mathDir.getFileHandle(filename, { create: true });
     const writable = await fileHandle.createWritable();
@@ -837,6 +889,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('modelSelect').value = getModel();
   updateStats();
   setupDragDrop();
+
   document.getElementById('problemInput').addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); solveProblem(); }
   });
