@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Math Tutor AI</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1117;--bg2:#161b27;--bg3:#1e2535;--border:#2a3144;--text:#e8eaf0;--text2:#8b93a8;--accent:#6c63ff;--accent-h:#7c74ff;--accent-dim:rgba(108,99,255,.15);--green:#22c55e;--r:12px;--rs:8px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+.app{display:flex;min-height:100vh}
+
+.sidebar{width:240px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 16px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.logo-icon{font-size:24px;color:var(--accent);font-weight:700}
+.logo-text{font-size:17px;font-weight:700}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rs);border:none;background:transparent;color:var(--text2);font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;text-align:left;font-family:inherit;width:100%}
+.nav-btn svg{width:18px;height:18px;flex-shrink:0}
+.nav-btn:hover{background:var(--bg3);color:var(--text)}
+.nav-btn.active{background:var(--accent-dim);color:var(--accent)}
+.sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.sidebar-stats{display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--border)}
+.stat{display:flex;flex-direction:column;align-items:center;flex:1}
+.stat-n{font-size:22px;font-weight:700;color:var(--accent)}
+.stat-l{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.model-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.model-select{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-size:13px;padding:8px 10px;font-family:inherit;cursor:pointer;width:100%;outline:none;transition:border-color .2s}
+.model-select:focus{border-color:var(--accent)}
+.free-badge{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px;border-radius:var(--rs);background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);font-size:12px;color:var(--green)}
+.vault-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border-radius:var(--rs);border:1px solid var(--border);background:transparent;color:var(--text2);font-size:12px;cursor:pointer;transition:all .15s;font-family:inherit;width:100%}
+.vault-btn:hover{border-color:#7c3aed;color:var(--text)}
+.vault-btn.connected{background:rgba(124,58,237,.12);border-color:rgba(124,58,237,.4);color:#a78bfa}
+.vault-saved{font-size:11px;color:#a78bfa;text-align:center;opacity:0;transition:opacity .4s}
+.vault-saved.show{opacity:1}
+
+.main{flex:1;overflow-y:auto;padding:40px;max-width:860px}
+.view{display:none}
+.view.active{display:block}
+.view-header{margin-bottom:32px}
+.view-header h1{font-size:28px;font-weight:700;margin-bottom:6px}
+.view-header p{color:var(--text2);font-size:15px}
+
+.input-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:border-color .2s;margin-bottom:32px}
+.input-box:focus-within{border-color:var(--accent)}
+textarea{width:100%;background:transparent;border:none;outline:none;color:var(--text);font-size:15px;font-family:inherit;padding:16px;resize:vertical;min-height:100px}
+textarea::placeholder{color:var(--text2)}
+.input-actions{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--border)}
+.input-hint{font-size:12px;color:var(--text2)}
+.input-actions-left{display:flex;align-items:center;gap:8px}
+.btn-upload{display:flex;align-items:center;gap:5px;padding:6px 12px;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:var(--rs);font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-upload:hover{color:var(--text);border-color:var(--accent)}
+.btn-upload.has-file{border-color:rgba(108,99,255,.5);color:var(--accent);background:var(--accent-dim)}
+.image-preview-wrap{position:relative;display:inline-block;margin:0 16px 12px}
+.image-preview-wrap img{max-height:140px;max-width:100%;border-radius:var(--rs);border:1px solid var(--border);display:block}
+.image-preview-remove{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;background:#ef4444;border:none;color:#fff;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.drop-overlay{position:absolute;inset:0;border-radius:var(--r);border:2px dashed var(--accent);background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--accent);pointer-events:none;opacity:0;transition:opacity .15s}
+.input-box{position:relative}
+.input-box.drag-over .drop-overlay{opacity:1}
+.my-answer-row{border-top:1px solid var(--border);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.my-answer-toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;user-select:none;width:fit-content}
+.my-answer-toggle input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.my-answer-field{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);outline:none;color:var(--text);font-size:14px;font-family:inherit;padding:8px 12px;width:100%;transition:border-color .2s}
+.my-answer-field:focus{border-color:var(--accent)}
+.my-answer-field::placeholder{color:var(--text2)}
+.answer-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.answer-badge.correct{background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3)}
+.answer-badge.wrong{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.25)}
+.session-img{width:56px;height:42px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0}
+.detail-attached-img{max-width:100%;max-height:320px;border-radius:var(--rs);border:1px solid var(--border);display:block;margin-bottom:16px}
+
+.btn-primary{display:flex;align-items:center;gap:6px;padding:8px 18px;background:var(--accent);color:#fff;border:none;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;font-family:inherit}
+.btn-primary:hover{background:var(--accent-h)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{display:flex;align-items:center;gap:6px;padding:8px 14px;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:var(--rs);font-size:14px;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-ghost:hover{color:var(--text);border-color:var(--text2)}
+.btn-danger{display:flex;align-items:center;gap:6px;padding:6px 12px;background:transparent;color:#ef4444;border:1px solid rgba(239,68,68,.3);border-radius:var(--rs);font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-danger:hover{background:rgba(239,68,68,.1)}
+
+.solution-area{display:flex;flex-direction:column;gap:24px}
+.solution-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.solution-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border)}
+.solution-problem{padding:14px 20px;font-size:15px;color:var(--text2);border-bottom:1px solid var(--border);background:var(--bg3)}
+.solution-problem strong{color:var(--text)}
+.solution-content{padding:20px}
+.solution-content h1,.solution-content h2,.solution-content h3{color:var(--text);margin:20px 0 8px;font-size:16px}
+.solution-content h1:first-child,.solution-content h2:first-child,.solution-content h3:first-child{margin-top:0}
+.solution-content p{margin-bottom:12px}
+.solution-content ul,.solution-content ol{padding-left:20px;margin-bottom:12px}
+.solution-content li{margin-bottom:6px}
+.solution-content strong{color:var(--accent);font-weight:600}
+.solution-content code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#a5f3fc}
+.solution-content pre{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:14px;overflow-x:auto;margin-bottom:12px}
+.solution-content pre code{background:none;border:none;padding:0;font-size:14px}
+.solution-content hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.solution-content blockquote{border-left:3px solid var(--accent);padding:8px 16px;background:var(--accent-dim);border-radius:0 var(--rs) var(--rs) 0;margin-bottom:12px}
+.tag{padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;background:var(--accent-dim);color:var(--accent);border:1px solid rgba(108,99,255,.25)}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+
+.qa-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.qa-heading{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:14px 20px;border-bottom:1px solid var(--border);color:var(--text2)}
+.qa-heading svg{width:18px;height:18px}
+.chat-messages{display:flex;flex-direction:column}
+.chat-msg{padding:16px 20px;border-bottom:1px solid var(--border)}
+.chat-msg:last-child{border-bottom:none}
+.chat-msg.user-msg{background:var(--bg3)}
+.msg-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.user-msg .msg-label{color:var(--accent)}
+.ai-msg .msg-label{color:var(--green)}
+.msg-text{font-size:14px;line-height:1.7}
+.msg-text p{margin-bottom:8px}
+.msg-text p:last-child{margin-bottom:0}
+.msg-text code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#a5f3fc}
+.msg-text strong{color:var(--accent)}
+.chat-input-row{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--border);background:var(--bg3)}
+.chat-input-row input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);outline:none;color:var(--text);font-size:14px;font-family:inherit;padding:8px 14px;transition:border-color .2s}
+.chat-input-row input:focus{border-color:var(--accent)}
+.chat-input-row input::placeholder{color:var(--text2)}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
+.empty-icon{font-size:52px;margin-bottom:16px}
+.empty-state h2{font-size:20px;font-weight:600;color:var(--text);margin-bottom:8px}
+.empty-state p{font-size:15px;line-height:1.7}
+.example-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px}
+.chip{padding:8px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;font-family:inherit}
+.chip:hover{background:var(--bg3);color:var(--text);border-color:var(--accent)}
+
+.review-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);padding:8px 14px;flex:1;min-width:200px;transition:border-color .2s}
+.search-box:focus-within{border-color:var(--accent)}
+.search-box svg{width:16px;height:16px;color:var(--text2);flex-shrink:0}
+.search-box input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:14px;font-family:inherit}
+.search-box input::placeholder{color:var(--text2)}
+.tag-filters{display:flex;flex-wrap:wrap;gap:6px}
+.tag-filter{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;background:var(--bg2);color:var(--text2);border:1px solid var(--border);cursor:pointer;transition:all .15s;font-family:inherit}
+.tag-filter:hover,.tag-filter.active{background:var(--accent-dim);color:var(--accent);border-color:rgba(108,99,255,.4)}
+.sessions-list{display:flex;flex-direction:column;gap:12px}
+.session-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;cursor:pointer;transition:all .15s}
+.session-card:hover{border-color:var(--accent);background:var(--bg3)}
+.session-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.session-problem{font-size:15px;font-weight:600;flex:1}
+.session-date{font-size:12px;color:var(--text2);flex-shrink:0}
+.session-footer{display:flex;align-items:center;margin-top:10px}
+.session-q-count{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:4px}
+.session-q-count svg{width:14px;height:14px}
+
+.detail-header{margin-bottom:24px}
+.detail-problem-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:24px}
+.detail-problem-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.detail-problem-title{font-size:18px;font-weight:700}
+.detail-solution{padding:20px}
+.detail-questions{display:flex;flex-direction:column;gap:12px}
+.detail-qa-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.detail-q{display:flex;gap:10px;padding:14px 20px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.detail-q-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);white-space:nowrap;padding-top:2px}
+.detail-q-text{font-size:14px}
+.detail-a{padding:14px 20px}
+.detail-a-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--green);margin-bottom:6px}
+
+.loading-overlay{position:fixed;inset:0;background:rgba(15,17,23,.85);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:200}
+.loading-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:36px 48px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-card p{color:var(--text2);font-size:15px}
+
+.hidden{display:none!important}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text2)}
+
+@media(max-width:600px){
+  .app{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:static;padding:12px}
+  .logo{margin-bottom:8px}
+  .nav{flex-direction:row}
+  .sidebar-bottom{flex-direction:row;margin-top:8px;align-items:center}
+  .sidebar-stats{padding:0;border:none}
+  .main{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">&#x221A;</span>
+      <span class="logo-text">Math Tutor AI</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="solve" onclick="switchView('solve')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Solve Problems
+      </button>
+      <button class="nav-btn" data-view="review" onclick="switchView('review')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        Question Bank
+      </button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div>
+        <button class="vault-btn" id="vaultBtn" onclick="connectVault()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M3 7v10c0 1.1.9 2 2 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span id="vaultBtnText">Connect Obsidian Vault</span>
+        </button>
+        <div class="vault-saved" id="vaultSaved">&#x1F5C2; Saved to vault</div>
+      </div>
+      <div>
+        <div class="model-label">AI Model</div>
+        <select id="modelSelect" class="model-select" onchange="saveModel()">
+          <option value="openai-large">GPT-4o (best overall)</option>
+          <option value="openai-reasoning">o1-mini (best math)</option>
+          <option value="deepseek-r1">DeepSeek R1 (reasoning)</option>
+          <option value="mistral">Mistral</option>
+          <option value="qwen-coder">Qwen Coder</option>
+          <option value="llama">Llama 3.3 70B</option>
+        </select>
+      </div>
+      <div class="free-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><path d="M5 13l4 4L19 7"/></svg>
+        Free · No key needed
+      </div>
+      <div class="sidebar-stats">
+        <div class="stat"><span class="stat-n" id="statProblems">0</span><span class="stat-l">Problems</span></div>
+        <div class="stat"><span class="stat-n" id="statQuestions">0</span><span class="stat-l">Questions</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- SOLVE -->
+    <div id="viewSolve" class="view active">
+      <div class="view-header">
+        <h1>Solve a Math Problem</h1>
+        <p>Enter any math problem and I'll walk you through it step by step.</p>
+      </div>
+      <div class="input-box" id="inputBox">
+        <div class="drop-overlay">Drop image here</div>
+        <div id="imagePreviewWrap" style="display:none" class="image-preview-wrap">
+          <img id="imagePreview" src="" alt="attached" />
+          <button class="image-preview-remove" onclick="removeImage()" title="Remove image">&times;</button>
+        </div>
+        <textarea id="problemInput" placeholder="e.g. Solve 2x² + 5x - 3 = 0&#10;e.g. Find the derivative of f(x) = x³ + 2x&#10;e.g. Area of a circle with radius 7?&#10;&#10;Or attach a photo of a shape/problem below ↓" rows="4"></textarea>
+        <div class="my-answer-row">
+          <label class="my-answer-toggle">
+            <input type="checkbox" id="myAnswerToggle" onchange="toggleMyAnswer()" />
+            I already know the answer — let AI verify it
+          </label>
+          <input type="text" class="my-answer-field" id="myAnswerInput" placeholder="Type your answer here…" />
+        </div>
+        <div class="input-actions">
+          <div class="input-actions-left">
+            <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
+            <button class="btn-upload" id="uploadBtn" onclick="document.getElementById('fileInput').click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              <span id="uploadBtnText">Attach photo / file</span>
+            </button>
+            <span class="input-hint">Ctrl+Enter to solve</span>
+          </div>
+          <button class="btn-primary" id="solveBtn" onclick="solveProblem()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            Solve
+          </button>
+        </div>
+      </div>
+
+      <div id="solutionArea" class="solution-area hidden">
+        <div class="solution-card">
+          <div class="solution-header">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="tags" id="solutionTags"></div>
+              <span id="answerBadge" style="display:none"></span>
+            </div>
+            <button class="btn-ghost" onclick="clearSolution()">New Problem</button>
+          </div>
+          <div class="solution-problem" id="solutionProblemRow"><strong>Problem:</strong> <span id="solutionProblem"></span></div>
+          <div id="solutionImageWrap" style="display:none;padding:14px 20px 0;border-bottom:1px solid var(--border);background:var(--bg3)">
+            <img id="solutionImage" src="" alt="attached" class="detail-attached-img" style="max-height:200px" />
+          </div>
+          <div class="solution-content" id="solutionContent"></div>
+        </div>
+        <div class="qa-section">
+          <h2 class="qa-heading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+            Ask a follow-up question
+          </h2>
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="chat-input-row">
+            <input type="text" id="questionInput" placeholder="Why did you do that step? Can you explain more?" />
+            <button class="btn-primary" id="askBtn" onclick="askQuestion()">Ask</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">&#x1F9EE;</div>
+        <h2>Ready to solve anything</h2>
+        <p>Type a math problem above to get started.<br/>I'll show every step and explain why.</p>
+        <div class="example-chips">
+          <button class="chip" onclick="fillExample(this)">2x² + 5x - 3 = 0</button>
+          <button class="chip" onclick="fillExample(this)">∫ x² dx</button>
+          <button class="chip" onclick="fillExample(this)">Find sin(45°)</button>
+          <button class="chip" onclick="fillExample(this)">Area of triangle: base 8, height 5</button>
+          <button class="chip" onclick="fillExample(this)">Mean of 4, 7, 13, 16</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REVIEW -->
+    <div id="viewReview" class="view hidden">
+      <div class="view-header">
+        <h1>Question Bank</h1>
+        <p>All the problems you've solved and questions you asked.</p>
+      </div>
+      <div class="review-toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="Search problems or questions..." oninput="loadSessions()" />
+        </div>
+        <div class="tag-filters" id="tagFilters"></div>
+      </div>
+      <div id="sessionsList" class="sessions-list"></div>
+      <div id="reviewEmpty" class="empty-state hidden">
+        <div class="empty-icon">&#x1F4DA;</div>
+        <h2>No saved sessions yet</h2>
+        <p>Solve a problem to start building your question bank.</p>
+      </div>
+    </div>
+
+    <!-- DETAIL -->
+    <div id="viewDetail" class="view hidden">
+      <div class="detail-header">
+        <button class="btn-ghost" onclick="switchView('review')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back to Question Bank
+        </button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+
+  </main>
+</div>
+
+<div id="loadingOverlay" class="loading-overlay hidden">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <p id="loadingText">Thinking...</p>
+  </div>
+</div>
+
+<script>
+const DB_KEY = 'mathtutor_sessions';
+const MODEL_KEY = 'mathtutor_model';
+
+function loadDB() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY)) || { sessions: [] }; }
+  catch { return { sessions: [] }; }
+}
+function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+function getModel() { return localStorage.getItem(MODEL_KEY) || 'openai-large'; }
+function saveModel() { localStorage.setItem(MODEL_KEY, document.getElementById('modelSelect').value); }
+
+async function callAI(messages, forceModel) {
+  const model = forceModel || getModel();
+  let res;
+  try {
+    res = await fetch('https://text.pollinations.ai/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, model, private: true, seed: Math.floor(Math.random() * 9999) }),
+    });
+  } catch (e) {
+    throw new Error('Network error — check your connection and try again');
+  }
+  if (res.status === 404) {
+    const hasImage = messages.some(m => Array.isArray(m.content));
+    if (hasImage) {
+      const stripped = messages.map(m => ({
+        ...m,
+        content: Array.isArray(m.content)
+          ? m.content.filter(p => p.type === 'text').map(p => p.text).join('\n')
+          : m.content,
+      }));
+      return callAI(stripped, 'openai-large');
+    }
+    if (model !== 'openai-large') return callAI(messages, 'openai-large');
+    if (model !== 'llama') return callAI(messages, 'llama');
+    throw new Error('AI service unavailable (404) — try again later');
+  }
+  if (!res.ok) throw new Error(`AI error ${res.status} — try again`);
+  return (await res.text()).trim();
+}
+
+let attachedImageDataUrl = null;
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) loadImageFile(file);
+}
+
+function loadImageFile(file) {
+  if (!file.type.startsWith('image/')) {
+    alert('Only image files are supported (JPG, PNG, GIF, WEBP, etc.)');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    attachedImageDataUrl = ev.target.result;
+    document.getElementById('imagePreview').src = attachedImageDataUrl;
+    document.getElementById('imagePreviewWrap').style.display = 'inline-block';
+    document.getElementById('uploadBtn').classList.add('has-file');
+    document.getElementById('uploadBtnText').textContent = file.name.slice(0, 24) + (file.name.length > 24 ? '…' : '');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  attachedImageDataUrl = null;
+  document.getElementById('imagePreview').src = '';
+  document.getElementById('imagePreviewWrap').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('uploadBtn').classList.remove('has-file');
+  document.getElementById('uploadBtnText').textContent = 'Attach photo / file';
+}
+
+function buildUserContent(text) {
+  if (!attachedImageDataUrl) return text;
+  return [
+    { type: 'text', text: text || 'Solve this math problem shown in the image.' },
+    { type: 'image_url', image_url: { url: attachedImageDataUrl } },
+  ];
+}
+
+function compressImage(dataUrl, maxW = 720) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.65));
+    };
+    img.src = dataUrl;
+  });
+}
+
+function toggleMyAnswer() {
+  const show = document.getElementById('myAnswerToggle').checked;
+  document.getElementById('myAnswerInput').style.display = show ? 'block' : 'none';
+  if (!show) document.getElementById('myAnswerInput').value = '';
+}
+
+function setupDragDrop() {
+  const box = document.getElementById('inputBox');
+  box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('drag-over'); });
+  box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+  box.addEventListener('drop', e => {
+    e.preventDefault();
+    box.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) loadImageFile(file);
+  });
+}
+
+let currentSessionId = null;
+let activeTagFilter = null;
+
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view' + v[0].toUpperCase() + v.slice(1)).classList.add('active');
+  document.querySelector(`[data-view="${v}"]`)?.classList.add('active');
+  if (v === 'review') loadSessions();
+  updateStats();
+}
+
+async function solveProblem() {
+  const problem = document.getElementById('problemInput').value.trim();
+  const myAnswer = document.getElementById('myAnswerInput').value.trim();
+  if (!problem && !attachedImageDataUrl) return;
+
+  showLoading(myAnswer ? 'Checking your answer…' : 'Solving your problem…');
+  document.getElementById('solveBtn').disabled = true;
+
+  try {
+    let systemPrompt, promptText;
+    if (myAnswer) {
+      systemPrompt = `You are an expert math tutor verifying a student's answer.\n1. If an image is provided, describe what you see first.\n2. State clearly at the top whether the student's answer is CORRECT ✓ or INCORRECT ✗.\n3. Show the full correct working step by step.\n4. If the answer was wrong, pinpoint exactly where the student went wrong.\n5. Give a brief tip to avoid the same mistake.\nFormat using markdown.`;
+      promptText = problem ? `Problem: ${problem}\n\nStudent's answer: ${myAnswer}` : `Solve the problem shown in the image.\n\nStudent's answer: ${myAnswer}`;
+    } else {
+      systemPrompt = `You are an expert math tutor. When given a math problem (which may include an image of a shape, diagram, or hand-written problem):\n1. If an image is provided, first describe what you see.\n2. Identify the type of problem.\n3. Show clear step-by-step working.\n4. Explain WHY each step is taken.\n5. Give the final answer clearly highlighted.\n6. Add a brief tip or insight.\nFormat using markdown. Be thorough but approachable.`;
+      promptText = problem ? `Solve this math problem: ${problem}` : 'Solve the math problem shown in the image. Identify what it is, then work through it step by step.';
+    }
+
+    const userContent = buildUserContent(promptText);
+    const solution = await callAI([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userContent },
+    ]);
+
+    const storedImage = attachedImageDataUrl ? await compressImage(attachedImageDataUrl) : null;
+    let answerCorrect = null;
+    if (myAnswer) {
+      const upper = solution.toUpperCase();
+      answerCorrect = upper.includes('CORRECT ✓') || (upper.includes('CORRECT') && !upper.includes('INCORRECT') && !upper.includes('WRONG'));
+    }
+
+    const db = loadDB();
+    const session = {
+      id: Date.now().toString(),
+      problem: problem || '(image problem)',
+      solution,
+      questions: [],
+      createdAt: new Date().toISOString(),
+      tags: extractTags(problem),
+      imageData: storedImage,
+      userAnswer: myAnswer || null,
+      answerCorrect,
+    };
+    db.sessions.push(session);
+    saveDB(db);
+    currentSessionId = session.id;
+
+    renderSolution(session.problem, solution, session.tags, storedImage, myAnswer, solution);
+    updateStats();
+    saveToVault(session);
+    removeImage();
+    document.getElementById('myAnswerToggle').checked = false;
+    document.getElementById('myAnswerInput').style.display = 'none';
+    document.getElementById('myAnswerInput').value = '';
+  } catch (err) {
+    alert('Error: ' + err.message);
+  } finally {
+    hideLoading();
+    document.getElementById('solveBtn').disabled = false;
+  }
+}
+
+function renderSolution(problem, solution, tags, imageData, myAnswer, fullText) {
+  document.getElementById('emptyState').classList.add('hidden');
+  document.getElementById('solutionArea').classList.remove('hidden');
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('solutionProblem').textContent = problem;
+  const content = document.getElementById('solutionContent');
+  content.innerHTML = mdHtml(solution);
+  renderMath(content);
+  document.getElementById('solutionTags').innerHTML = (tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+  const badge = document.getElementById('answerBadge');
+  if (myAnswer && fullText) {
+    const upper = fullText.toUpperCase();
+    const isCorrect = upper.includes('CORRECT ✓') || (upper.includes('CORRECT') && !upper.includes('INCORRECT') && !upper.includes('WRONG'));
+    badge.style.display = 'inline-flex';
+    badge.className = 'answer-badge ' + (isCorrect ? 'correct' : 'wrong');
+    badge.textContent = isCorrect ? '✓ Your answer was correct' : '✗ Your answer was incorrect';
+  } else {
+    badge.style.display = 'none';
+  }
+  const imgWrap = document.getElementById('solutionImageWrap');
+  if (imageData) {
+    document.getElementById('solutionImage').src = imageData;
+    imgWrap.style.display = 'block';
+  } else {
+    imgWrap.style.display = 'none';
+  }
+}
+
+function clearSolution() {
+  document.getElementById('solutionArea').classList.add('hidden');
+  document.getElementById('emptyState').classList.remove('hidden');
+  document.getElementById('problemInput').value = '';
+  document.getElementById('myAnswerToggle').checked = false;
+  document.getElementById('myAnswerInput').style.display = 'none';
+  document.getElementById('myAnswerInput').value = '';
+  document.getElementById('answerBadge').style.display = 'none';
+  currentSessionId = null;
+}
+
+function fillExample(btn) {
+  document.getElementById('problemInput').value = btn.textContent;
+  document.getElementById('problemInput').focus();
+}
+
+async function askQuestion() {
+  const input = document.getElementById('questionInput');
+  const question = input.value.trim();
+  if (!question || !currentSessionId) return;
+  input.value = '';
+  appendMsg('You', question, 'user-msg');
+  showLoading('Thinking...');
+  document.getElementById('askBtn').disabled = true;
+  const db = loadDB();
+  const session = db.sessions.find(s => s.id === currentSessionId);
+  try {
+    const history = [
+      { role: 'user', content: `Solve this math problem: ${session.problem}` },
+      { role: 'assistant', content: session.solution },
+    ];
+    for (const qa of session.questions) {
+      history.push({ role: 'user', content: qa.question });
+      history.push({ role: 'assistant', content: qa.answer });
+    }
+    history.push({ role: 'user', content: question });
+    const answer = await callAI([
+      { role: 'system', content: 'You are an expert math tutor. Answer follow-up questions clearly, referencing specific steps from the solution when relevant. Keep explanations concise but complete.' },
+      ...history,
+    ]);
+    session.questions.push({ question, answer, askedAt: new Date().toISOString() });
+    saveDB(db);
+    appendMsg('AI Tutor', answer, 'ai-msg');
+    updateStats();
+    saveToVault(session);
+  } catch (err) {
+    appendMsg('Error', err.message, 'ai-msg');
+  } finally {
+    hideLoading();
+    document.getElementById('askBtn').disabled = false;
+  }
+}
+
+function appendMsg(label, text, cls) {
+  const c = document.getElementById('chatMessages');
+  const d = document.createElement('div');
+  d.className = 'chat-msg ' + cls;
+  d.innerHTML = `<div class="msg-label">${label}</div><div class="msg-text">${mdHtml(text)}</div>`;
+  c.appendChild(d);
+  renderMath(d);
+  d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function loadSessions() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const db = loadDB();
+  let sessions = db.sessions.slice().reverse();
+  if (search) sessions = sessions.filter(s =>
+    s.problem.toLowerCase().includes(search) ||
+    s.questions.some(q => q.question.toLowerCase().includes(search))
+  );
+  if (activeTagFilter) sessions = sessions.filter(s => s.tags.includes(activeTagFilter));
+  const allTags = [...new Set(db.sessions.flatMap(s => s.tags))].sort();
+  document.getElementById('tagFilters').innerHTML = allTags.map(t =>
+    `<button class="tag-filter${t === activeTagFilter ? ' active' : ''}" onclick="setTag('${t}')">${t}</button>`
+  ).join('');
+  const list = document.getElementById('sessionsList');
+  const empty = document.getElementById('reviewEmpty');
+  if (!sessions.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  list.innerHTML = sessions.map(s => {
+    const date = new Date(s.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+    const tags = s.tags.map(t => `<span class="tag">${t}</span>`).join('');
+    const thumb = s.imageData ? `<img class="session-img" src="${s.imageData}" alt="photo" />` : '';
+    const answerBadgeHtml = s.userAnswer
+      ? `<span class="answer-badge ${s.answerCorrect === false ? 'wrong' : 'correct'}" style="font-size:11px">${s.answerCorrect === false ? '✗' : '✓'} Answered</span>`
+      : '';
+    return `<div class="session-card" onclick="openDetail('${s.id}')">
+      <div class="session-card-top" style="display:flex;align-items:flex-start;gap:12px">
+        ${thumb}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <div class="session-problem">${esc(s.problem)}</div>
+            <span class="session-date">${date}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <div class="tags">${tags}</div>
+            ${answerBadgeHtml}
+          </div>
+        </div>
+      </div>
+      <div class="session-footer" style="margin-top:10px">
+        <span class="session-q-count">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+          ${s.questions.length} question${s.questions.length !== 1 ? 's' : ''} asked
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setTag(t) { activeTagFilter = activeTagFilter === t ? null : t; loadSessions(); }
+
+function openDetail(id) {
+  const s = loadDB().sessions.find(x => x.id === id);
+  if (!s) return;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('viewDetail').classList.add('active');
+  const date = new Date(s.createdAt).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const tags = s.tags.map(t => `<span class="tag">${t}</span>`).join('');
+  const qsHtml = s.questions.length
+    ? s.questions.map((qa, i) => {
+        const t = new Date(qa.askedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
+        return `<div class="detail-qa-card"><div class="detail-q"><span class="detail-q-label">Q${i+1}</span><span class="detail-q-text">${esc(qa.question)}</span></div><div class="detail-a"><div class="detail-a-label">Answer &middot; ${t}</div><div class="msg-text">${mdHtml(qa.answer)}</div></div></div>`;
+      }).join('')
+    : `<p style="color:var(--text2);font-size:14px">No follow-up questions yet.</p>`;
+  const imgHtml = s.imageData ? `<div style="padding:14px 20px 0;background:var(--bg3);border-bottom:1px solid var(--border)"><img src="${s.imageData}" class="detail-attached-img" alt="attached photo" /></div>` : '';
+  const myAnswerHtml = s.userAnswer
+    ? `<div style="padding:10px 20px;background:var(--bg3);border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;gap:10px"><span style="color:var(--text2)">Your answer:</span><strong style="color:var(--text)">${esc(s.userAnswer)}</strong><span class="answer-badge ${s.answerCorrect === false ? 'wrong' : 'correct'}">${s.answerCorrect === false ? '✗ Incorrect' : '✓ Correct'}</span></div>`
+    : '';
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-problem-card">
+      <div class="detail-problem-header">
+        <div><div class="detail-problem-title">${esc(s.problem)}</div><div class="tags" style="margin-top:6px">${tags}</div></div>
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--text2)">${date}</span><button class="btn-danger" onclick="deleteSession('${s.id}')">Delete</button></div>
+      </div>
+      ${imgHtml}${myAnswerHtml}
+      <div class="detail-solution">${mdHtml(s.solution)}</div>
+    </div>
+    <h2 style="font-size:16px;font-weight:600;margin-bottom:12px;color:var(--text2)">Questions Asked (${s.questions.length})</h2>
+    <div class="detail-questions">${qsHtml}</div>`;
+  renderMath(document.getElementById('detailContent'));
+}
+
+function deleteSession(id) {
+  if (!confirm('Delete this session?')) return;
+  const db = loadDB();
+  db.sessions = db.sessions.filter(s => s.id !== id);
+  saveDB(db);
+  switchView('review');
+}
+
+function updateStats() {
+  const db = loadDB();
+  document.getElementById('statProblems').textContent = db.sessions.length;
+  document.getElementById('statQuestions').textContent = db.sessions.reduce((n, s) => n + s.questions.length, 0);
+}
+
+function mdHtml(text) {
+  return typeof marked !== 'undefined' ? marked.parse(text, { breaks: true }) : esc(text);
+}
+function renderMath(el) {
+  if (typeof renderMathInElement === 'undefined') return;
+  try {
+    renderMathInElement(el, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false },
+        { left: '\\[', right: '\\]', display: true },
+      ],
+      throwOnError: false,
+    });
+  } catch (e) {}
+}
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showLoading(t) {
+  document.getElementById('loadingText').textContent = t;
+  document.getElementById('loadingOverlay').classList.remove('hidden');
+}
+function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
+
+function extractTags(problem) {
+  const t = (problem || '').toLowerCase();
+  const map = [
+    ['algebra',['equation','solve for','variable','factor','expand','simplify']],
+    ['calculus',['derivative','integral','differentiate','limit','dx','dy','antiderivative']],
+    ['geometry',['triangle','circle','area','perimeter','angle','radius','volume','surface area']],
+    ['trigonometry',['sin','cos','tan','sine','cosine','tangent','radian','degree']],
+    ['statistics',['mean','median','mode','standard deviation','probability','average','variance']],
+    ['arithmetic',['fraction','decimal','percentage','%','multiply','divide','subtract']],
+    ['linear algebra',['matrix','vector','determinant','eigenvalue','eigenvector']],
+    ['number theory',['prime','gcd','lcm','divisible','remainder','modulo']],
+  ];
+  const found = map.filter(([,kws]) => kws.some(k => t.includes(k))).map(([tag]) => tag);
+  return found.length ? found : ['general'];
+}
+
+let vaultDirHandle = null;
+
+async function connectVault() {
+  if (!('showDirectoryPicker' in window)) {
+    alert('Folder access needs Chrome or Edge. Firefox doesn\'t support this yet.');
+    return;
+  }
+  try {
+    vaultDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    updateVaultUI();
+  } catch (e) {
+    if (e.name !== 'AbortError') alert('Could not connect: ' + e.message);
+  }
+}
+
+function updateVaultUI() {
+  const btn = document.getElementById('vaultBtn');
+  const txt = document.getElementById('vaultBtnText');
+  if (vaultDirHandle) {
+    btn.classList.add('connected');
+    txt.textContent = '✓ ' + vaultDirHandle.name;
+  } else {
+    btn.classList.remove('connected');
+    txt.textContent = 'Connect Obsidian Vault';
+  }
+}
+
+async function saveToVault(session) {
+  if (!vaultDirHandle) return;
+  try {
+    const mathDir = await vaultDirHandle.getDirectoryHandle('Math Tutor', { create: true });
+    const safeName = session.problem.replace(/[\\\/:*?"<>|#^\[\]]/g, '').trim().slice(0, 60);
+    const filename = `${safeName} (${session.id}).md`;
+    const fileHandle = await mathDir.getFileHandle(filename, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(formatObsidianNote(session));
+    await writable.close();
+    flashVaultSaved();
+  } catch (e) {
+    console.warn('Vault save failed:', e);
+  }
+}
+
+function formatObsidianNote(session) {
+  const date = new Date(session.createdAt).toISOString().split('T')[0];
+  const tagLines = ['math-tutor', ...session.tags].map(t => `  - ${t}`).join('\n');
+  const qaSection = session.questions.length
+    ? '\n\n## Questions & Answers\n\n' + session.questions.map((qa, i) =>
+        `### Q${i + 1}: ${qa.question}\n\n${qa.answer}`
+      ).join('\n\n---\n\n')
+    : '';
+  return `---\ntags:\n${tagLines}\ndate: ${date}\nproblem: "${session.problem.replace(/"/g, '\\"')}"\n---\n\n# ${session.problem}\n\n## Solution\n\n${session.solution}${qaSection}\n`;
+}
+
+function flashVaultSaved() {
+  const el = document.getElementById('vaultSaved');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('modelSelect').value = getModel();
+  updateStats();
+  setupDragDrop();
+  document.getElementById('problemInput').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); solveProblem(); }
+  });
+  document.getElementById('questionInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askQuestion(); }
+  });
+});
+</script>
+</body>
+</html>
